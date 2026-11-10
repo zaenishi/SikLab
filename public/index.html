@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SikLab — Sistem Informasi Kunjungan Laboratorium</title>
+<meta name="description" content="SikLab membantu pencatatan kunjungan laboratorium komputer, pemantauan status PC, dan administrasi lab secara terstruktur.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#f2c94c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SikLab — Sistem Informasi Kunjungan Laboratorium">
+<meta property="og:description" content="Pencatatan kunjungan dan pemantauan status PC laboratorium komputer.">
+<meta property="og:site_name" content="SikLab">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://YOUR-DOMAIN.vercel.app/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+
+</head>
+<body>
+<main>
+  <header>
+    <h1>Daftar Pengunjung</h1>
+    <div class="header-right">
+      <div class="meta-badge" id="clock" aria-label="Jam sistem">--:--:--</div>
+      <button class="menu-btn" id="menuBtn" aria-label="Menu">⋯</button>
+    </div>
+  </header>
+
+  <div class="menu-popover" id="menuPopover">
+    <button data-action="stats">Statistik</button>
+    <button data-action="admin">Admin</button>
+  </div>
+
+  <section class="page active" id="pageForm" aria-label="Formulir kunjungan">
+    <div class="page-inner">
+      <div class="mascot-box">
+        <div class="mascot-pals">
+          <div class="mascot-stage" data-mascot id="robotStage" title="Klik aku!"></div>
+          <div class="mushroom-stage" data-mushroom id="mushroomStage" title="Klik Momo!"></div>
+        </div>
+        <div class="mascot-text" id="mascotSpeech" aria-live="polite">Halo! Isi datamu sebelum masuk lab.</div>
+      </div>
+
+      <form id="f" autocomplete="off" novalidate>
+        <div class="row-fields">
+          <div class="field-group"><label for="tgl">Tanggal</label><input id="tgl" readonly tabindex="-1" placeholder="Tanggal"></div>
+          <div class="field-group"><label for="jam">Jam</label><input id="jam" readonly tabindex="-1" placeholder="Jam"></div>
+        </div>
+        <div class="field-group"><label for="inputNama">Nama Lengkap</label><input name="nama" id="inputNama" required maxlength="60" placeholder="Nama sesuai presensi"></div>
+        <div class="row-fields">
+          <div class="field-group"><label for="inputKelas">Kelas</label><select name="kelas" id="inputKelas" required><option value="">Pilih kelas</option></select></div>
+          <div class="field-group"><label for="inputTujuan">Tujuan</label><select name="tujuan" id="inputTujuan" required><option value="">Pilih tujuan</option><option>Pembelajaran</option><option>Praktik / Tugas</option><option>Ujian</option><option>Ekskul</option><option>Mengerjakan Proyek</option><option>Lainnya</option></select></div>
+        </div>
+        <div class="field-group">
+          <label for="inputPc">Pilih PC</label>
+          <select name="pc" id="inputPc" required><option value="">Pilih PC</option></select>
+          <div class="pc-hint" id="pcHint">Memuat status PC...</div>
+        </div>
+        <div id="lain-wrap"><div class="inner"><div class="field-group" style="padding-top:2px;"><label for="inputLain">Tujuan Lainnya</label><input name="tujuan_lain" id="inputLain" maxlength="80" placeholder="Jelaskan secara ringkas"></div></div></div>
+        <input class="hp" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
+        <button id="btn" class="action-btn" type="submit">Kirim Kehadiran</button>
+        <div id="msg" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="page" id="pageSession" aria-label="Sesi aktif">
+    <div class="page-inner">
+      <div class="session-header">
+        <div class="mascot-pals">
+          <div class="mascot-stage" data-mascot style="cursor:default;"></div>
+        </div>
+        <div class="session-info"><h2 class="session-name" id="sesName">—</h2><div class="session-class" id="sesClass">—</div></div>
+      </div>
+      <div class="timer-display" aria-label="Durasi sesi"><span class="timer-label">DURASI SESI</span><span class="timer-value" id="timerValue">00:00:00</span></div>
+      <div class="session-meta">
+        <div class="meta-card"><div class="k">PC</div><div class="v" id="sesPc">—</div></div>
+        <div class="meta-card"><div class="k">Mulai</div><div class="v" id="sesMulai">—</div></div>
+        <div class="meta-card" style="grid-column:1/-1"><div class="k">Tujuan</div><div class="v" id="sesTujuan">—</div></div>
+      </div>
+      <button id="btnEnd" class="action-btn" type="button">Akhiri Sesi</button>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="conn-status"><span class="conn-dot" id="connDot"></span><span id="connText">STATUS: <span id="connState">ONLINE</span> | KUNJUNGAN #<span class="badge-flip" id="visitCount">1</span></span></div>
+    <button type="button" class="history-toggle" id="toggleHistory" aria-expanded="false">Riwayat [0]</button>
+  </div>
+
+  <div class="history-panel-wrap" id="histWrap"><div class="inner"><div class="history-panel"><div class="history-head"><h3>Log Perangkat Ini</h3><button type="button" class="small-btn danger" id="clearHistBtn">Hapus</button></div><div id="historyList">Belum ada riwayat tercatat.</div></div></div></div>
+</main>
+
+<button class="pc-toggle" id="pcToggle" aria-expanded="false" aria-label="Buka status PC lab"><span class="pc-toggle-arrow" aria-hidden="true">◀</span><span>PC</span></button>
+<aside class="pc-panel" id="pcPanel" aria-hidden="true" aria-label="Status PC lab">
+  <div class="pc-panel-head"><h3>Status PC Lab</h3><button id="pcClose" aria-label="Tutup panel">×</button></div>
+  <div class="pc-panel-body"><div class="pc-grid" id="pcGrid"><div class="pc-loading">Memuat...</div></div></div>
+  <div class="pc-panel-foot"><span class="pc-legend-item"><span class="pc-dot active"></span>Terpakai</span><span class="pc-legend-item"><span class="pc-dot idle"></span>Kosong</span><span class="pc-legend-item"><span class="pc-dot offline"></span>Offline</span><button id="pcRefresh" class="pc-refresh">Refresh</button></div>
+</aside>
+
+<!-- ===== ROBOT TEMPLATE (CUTE) ===== -->
+<template id="mascotTpl">
+  <svg class="mascot-svg" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <g class="mascot-bob">
+      <g class="mascot-tilt">
+        <g class="mascot-antenna">
+          <line x1="65" y1="38" x2="65" y2="18" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="65" cy="14" r="7" fill="#f2c94c" stroke="#111" stroke-width="3"/>
+          <circle cx="62.5" cy="11.5" r="2" fill="#fff" opacity=".85"/>
+        </g>
+        <rect class="mascot-arm mascot-arm-l" x="14" y="56" width="12" height="30" rx="6" fill="#c94a1f" stroke="#111" stroke-width="3"/>
+        <rect class="mascot-arm mascot-arm-r" x="104" y="56" width="12" height="30" rx="6" fill="#c94a1f" stroke="#111" stroke-width="3"/>
+        <rect x="25" y="38" width="80" height="64" rx="14" fill="#e85d2f" stroke="#111" stroke-width="4"/>
+        <rect x="32" y="46" width="66" height="42" rx="8" fill="#f5e9d4" stroke="#111" stroke-width="3"/>
+        <circle cx="37" cy="79" r="5" fill="#ff8c72" opacity=".55"/>
+        <circle cx="93" cy="79" r="5" fill="#ff8c72" opacity=".55"/>
+        <line class="brow brow-l" x1="46" y1="55" x2="60" y2="55" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+        <line class="brow brow-r" x1="70" y1="55" x2="84" y2="55" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+        <g class="eye-normal">
+          <ellipse cx="53" cy="66" rx="5.5" ry="6.5" fill="#111"/>
+          <ellipse cx="55" cy="63.5" rx="2" ry="2" fill="#fff"/>
+          <ellipse cx="51.5" cy="68.5" rx="1" ry="1" fill="#fff"/>
+          <g class="eye-right-shape">
+            <ellipse cx="75" cy="66" rx="7" ry="8" fill="#111"/>
+            <ellipse cx="77" cy="62.5" rx="2.5" ry="2.5" fill="#fff"/>
+            <ellipse cx="73" cy="69" rx="1.4" ry="1.4" fill="#fff"/>
+          </g>
+        </g>
+        <g class="eye-happy" opacity="0">
+          <path d="M 47 66 Q 53 59 59 66" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M 67 66 Q 75 56 83 66" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="eye-confused" opacity="0">
+          <ellipse cx="53" cy="66" rx="6.5" ry="7" fill="#111"/>
+          <ellipse cx="75" cy="66" rx="4" ry="5" fill="#111"/>
+        </g>
+        <g class="eye-session" opacity="0">
+          <path d="M 47 66 L 59 66" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M 67 66 L 83 66" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+        <g class="eye-sleepy" opacity="0">
+          <path d="M 47 67 Q 53 63 59 67" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M 69 67 Q 75 63 81 67" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="eye-angry" opacity="0">
+          <ellipse cx="53" cy="68" rx="4" ry="4.5" fill="#111"/>
+          <ellipse cx="76" cy="68" rx="5" ry="5.5" fill="#111"/>
+        </g>
+        <g class="eye-dizzy" opacity="0">
+          <path d="M 47 61 L 59 71 M 47 71 L 59 61" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M 69 61 L 81 71 M 69 71 L 81 61" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+        <g class="eye-sad" opacity="0">
+          <ellipse cx="53" cy="68" rx="5.5" ry="6" fill="#111"/>
+          <ellipse cx="55" cy="66" rx="2" ry="2" fill="#fff"/>
+          <ellipse cx="75" cy="68" rx="6.5" ry="7" fill="#111"/>
+          <ellipse cx="77" cy="66" rx="2.3" ry="2.3" fill="#fff"/>
+          <ellipse cx="46" cy="76" rx="1.5" ry="2.5" fill="#5b8dff" opacity=".8"/>
+        </g>
+        <g class="eye-excited" opacity="0">
+          <path d="M 53 58 L 54.5 63 L 60 63.5 L 55.5 66.5 L 57 72 L 53 68.5 L 49 72 L 50.5 66.5 L 46 63.5 L 51.5 63 Z" fill="#f2c94c" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M 75 58 L 76.5 63 L 82 63.5 L 77.5 66.5 L 79 72 L 75 68.5 L 71 72 L 72.5 66.5 L 68 63.5 L 73.5 63 Z" fill="#f2c94c" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/>
+        </g>
+        <path class="mascot-mouth" d="M 60 77 Q 65 81 70 77" stroke="#111" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        <path class="mascot-tongue" d="M 62 80 Q 63.5 86 66 80 Q 67 83 65 87 Q 62.5 87 61 84 Z" fill="#e85d2f" stroke="#111" stroke-width="1.5"/>
+        <rect x="42" y="100" width="13" height="9" rx="3" fill="#111"/>
+        <rect x="75" y="100" width="13" height="9" rx="3" fill="#111"/>
+      </g>
+    </g>
+    <g class="thumb-up" opacity="0">
+      <rect x="107" y="68" width="14" height="22" rx="6" fill="#f2c94c" stroke="#111" stroke-width="3"/>
+      <rect x="110" y="58" width="8" height="12" rx="4" fill="#f2c94c" stroke="#111" stroke-width="3"/>
+    </g>
+  </svg>
+</template>
+
+<!-- ===== MUSHROOM TEMPLATE (MOMO) ===== -->
+<template id="mushroomTpl">
+  <svg class="mushroom-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <g class="mush-bob">
+      <g class="mush-tilt">
+        <rect x="38" y="80" width="9" height="12" rx="3" fill="#111"/>
+        <rect x="53" y="80" width="9" height="12" rx="3" fill="#111"/>
+        <rect x="31" y="52" width="38" height="34" rx="14" fill="#f5e9d4" stroke="#111" stroke-width="3"/>
+        <g class="mush-eye">
+          <circle cx="44" cy="66" r="2.8" fill="#111"/>
+          <circle cx="56" cy="66" r="2.8" fill="#111"/>
+        </g>
+        <g class="mush-eye-happy" opacity="0">
+          <path d="M 41 67 Q 44 64 47 67" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M 53 67 Q 56 64 59 67" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="mush-eye-wide" opacity="0">
+          <circle cx="44" cy="66" r="4" fill="#111"/>
+          <circle cx="45" cy="65" r="1.2" fill="#fff"/>
+          <circle cx="56" cy="66" r="4" fill="#111"/>
+          <circle cx="57" cy="65" r="1.2" fill="#fff"/>
+        </g>
+        <g class="mush-eye-mischief" opacity="0">
+          <path d="M 41 66 Q 44 63 47 66" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="56" cy="66" r="2.8" fill="#111"/>
+        </g>
+        <g class="mush-eye-sleepy" opacity="0">
+          <path d="M 41 66 Q 44 64 47 66" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 53 66 Q 56 64 59 66" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>
+        <circle cx="40" cy="71" r="2.5" fill="#ff8c72" opacity=".6"/>
+        <circle cx="60" cy="71" r="2.5" fill="#ff8c72" opacity=".6"/>
+        <path class="mush-mouth" d="M 46 72 Q 50 75 54 72" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <rect class="mush-arm mush-arm-l" x="20" y="60" width="13" height="7" rx="3.5" fill="#f5e9d4" stroke="#111" stroke-width="2.5"/>
+        <rect class="mush-arm mush-arm-r" x="67" y="60" width="13" height="7" rx="3.5" fill="#f5e9d4" stroke="#111" stroke-width="2.5"/>
+        <g class="mush-cap">
+          <ellipse cx="50" cy="42" rx="38" ry="26" fill="#d94435" stroke="#111" stroke-width="3.5"/>
+          <ellipse cx="38" cy="32" rx="6" ry="5" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          <ellipse cx="60" cy="30" rx="7" ry="6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          <ellipse cx="50" cy="46" rx="5" ry="4" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          <ellipse cx="28" cy="42" rx="4" ry="3.5" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          <ellipse cx="72" cy="42" rx="4" ry="3.5" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          <ellipse cx="34" cy="26" rx="4" ry="2.5" fill="#fff" opacity=".55"/>
+        </g>
+      </g>
+    </g>
+  </svg>
+</template>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-backdrop" id="checklistModal" role="dialog" aria-modal="true" aria-label="Konfirmasi akhir sesi">
+  <div class="modal-card">
+    <div class="modal-progress" id="modalProgress"><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="modal-step-wrap" id="modalSteps">
+      <div class="modal-step active" data-step="0"><h2>Simpan Pekerjaan</h2><p>Apakah semua pekerjaanmu sudah disimpan?</p><div class="modal-actions"><button type="button" class="action-btn secondary" data-act="close">Belum, kembali</button><button type="button" class="action-btn" data-act="next">Ya, sudah</button></div></div>
+      <div class="modal-step" data-step="1"><h2>Matikan Komputer</h2><p>Apakah komputer sudah dimatikan?</p><p style="font-size:12px">Instruksi: tekan <span class="mono-tip">Win + X</span>, lalu <span class="mono-tip">U</span>, lalu <span class="mono-tip">U</span> lagi.</p><div class="modal-actions"><button type="button" class="action-btn secondary" data-act="close">Belum, kembali</button><button type="button" class="action-btn" data-act="next">Sudah dimatikan</button></div></div>
+      <div class="modal-step" data-step="2"><h2>Rapikan Meja</h2><p>Apakah meja, keyboard, dan mouse sudah dirapikan?</p><div class="modal-actions"><button type="button" class="action-btn secondary" data-act="close">Belum</button><button type="button" class="action-btn" data-act="next">Ya, sudah rapi</button></div></div>
+      <div class="modal-step" data-step="3"><h2>Ringkasan Sesi</h2><div class="summary" id="sessionSummary"></div><div class="modal-actions"><button type="button" class="action-btn secondary" data-act="close">Batal</button><button type="button" class="action-btn" data-act="confirm">Ya, akhiri sesi</button></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-label="Statistik lab">
+  <div class="modal-card"><div class="modal-head"><h2>Statistik Lab</h2><button class="modal-close-btn" data-close="statsModal">×</button></div><div id="statsContent"><div class="pc-loading">Memuat statistik...</div></div></div>
+</div>
+
+<div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-label="Login admin">
+  <div class="modal-card" style="max-width:340px">
+    <div class="modal-head"><h2>Akses Admin</h2><button class="modal-close-btn" data-close="pinModal">×</button></div>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Masukkan PIN admin.</p>
+    <input type="password" id="pinInput" class="pin-input" maxlength="12" inputmode="numeric" placeholder="••••" autocomplete="off">
+    <div id="pinError" style="color:var(--err);font-size:11px;font-weight:700;min-height:16px;margin-top:6px"></div>
+    <div class="modal-actions"><button type="button" class="action-btn secondary" data-close="pinModal">Batal</button><button type="button" class="action-btn" id="pinSubmitBtn">Masuk</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-label="Dashboard admin">
+  <div class="modal-card">
+    <div class="modal-head"><h2>Dashboard Admin</h2><button class="modal-close-btn" data-close="adminModal">×</button></div>
+    <div class="admin-tabs"><button type="button" class="admin-tab active" data-tab="export">Export</button><button type="button" class="admin-tab" data-tab="manage">Kelola</button><button type="button" class="admin-tab" data-tab="danger">Bahaya</button></div>
+    <div class="admin-content active" data-content="export"><p>Download semua data kunjungan dari spreadsheet sebagai CSV.</p><button type="button" id="exportCsvBtn" style="width:100%;padding:12px">Download CSV</button><div id="exportStatus" style="margin-top:10px;font-size:12px;font-weight:600;text-align:center"></div></div>
+    <div class="admin-content" data-content="manage">
+      <div class="admin-action"><label for="newPin">Ubah PIN Admin (6–12 digit)</label><input type="password" id="newPin" maxlength="12" inputmode="numeric" placeholder="PIN baru"><button type="button" id="savePinBtn">Simpan PIN</button></div>
+      <div class="admin-action"><label>Reset Status PC</label><p style="margin:0 0 8px">Tandai semua PC sebagai kosong (idle).</p><button type="button" id="resetPcBtn">Reset Semua PC</button></div>
+      <div id="manageStatus" style="font-size:12px;font-weight:600;min-height:16px;margin-top:8px"></div>
+    </div>
+    <div class="admin-content" data-content="danger"><p>Hati-hati. Tindakan ini tidak bisa dibatalkan.</p><div class="admin-action"><button type="button" class="danger" id="adminClearHistBtn" style="width:100%;margin-bottom:8px">Hapus riwayat perangkat ini</button><button type="button" class="danger" id="adminClearAllBtn" style="width:100%">Hapus semua data lokal</button></div><div id="dangerStatus" style="font-size:12px;font-weight:600;min-height:16px;margin-top:8px"></div></div>
+  </div>
+</div>
+
+<script src="/config.js"></script>
+<script src="/api-client.js"></script>
+<script src="/js/00-core.js" defer></script>
+<script src="/js/00-bootstrap.js" defer></script>
+<script src="/js/01-mascots.js" defer></script>
+<script src="/js/02-activity.js" defer></script>
+<script src="/js/03-form-data.js" defer></script>
+<script src="/js/04-attendance.js" defer></script>
+<script src="/js/05-session.js" defer></script>
+<script src="/js/06-pc-panel.js" defer></script>
+<script src="/js/07-admin.js" defer></script>
+<script src="/js/08-ui-effects.js" defer></script>
+</body>
+</html>

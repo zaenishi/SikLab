@@ -1,0 +1,15 @@
+{
+  "name": "SikLab",
+  "short_name": "SikLab",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5e9d4",
+  "theme_color": "#f2c94c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
