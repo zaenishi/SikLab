@@ -22,6 +22,37 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && pageForm.classList.contains('active') && !localStorage.getItem('sessionStart')) refreshDateTimeFields();
 });
 
+// ============ MODE SWITCH (Individu / Perwakilan) ============
+let currentMode = 'individual';
+function setFormMode(mode){
+  if (mode !== 'individual' && mode !== 'representative') return;
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const pcWrap = $('pcSelectWrap');
+  const jumlahWrap = $('jumlahPcWrap');
+  const inputJumlahPc = $('inputJumlahPc');
+  if (mode === 'representative') {
+    if (pcWrap) pcWrap.style.display = 'none';
+    if (jumlahWrap) jumlahWrap.style.display = '';
+    pcSel.required = false;
+    if (inputJumlahPc) inputJumlahPc.required = true;
+    mascotSay('Mode perwakilan: masukkan jumlah PC. Server memilih PC kosong otomatis.', 'normal', 5000);
+  } else {
+    if (pcWrap) pcWrap.style.display = '';
+    if (jumlahWrap) jumlahWrap.style.display = 'none';
+    pcSel.required = true;
+    if (inputJumlahPc) inputJumlahPc.required = false;
+    mascotSay('Mode individu: pilih satu PC yang kosong.', 'normal', 4000);
+  }
+}
+document.querySelectorAll('.mode-btn').forEach(b => {
+  b.addEventListener('click', () => setFormMode(b.dataset.mode));
+});
+
 // ============ DAILY COUNT ============
 let dailyCount = 1;
 const todayKey = 'visitCount_' + new Date().toDateString();
@@ -128,6 +159,7 @@ document.querySelectorAll('#pageForm input, #pageForm select').forEach(el => {
     else if (el.name === 'kelas') mascotSay(pickRandom(['Pilih kelas dan jurusanmu.','Pastikan kelasmu sesuai ya.']), 'focus', 4000);
     else if (el.name === 'tujuan') mascotSay(pickRandom(['Apa yang mau kamu kerjakan hari ini?','Pilih tujuan biar aku tahu konteksnya.']), 'focus', 4000);
     else if (el.name === 'pc') mascotSay(pickRandom(['Pilih PC yang kosong ya.','PC yang aktif tidak bisa dipilih.']), 'focus', 4000);
+    else if (el.name === 'jumlahPc') mascotSay('Masukkan jumlah PC. Server memilih PC yang kosong.', 'focus', 4000);
     else if (el.name === 'tujuan_lain') mascotSay('Jelaskan singkat tujuanmu.', 'focus', 4000);
   });
   el.addEventListener('blur', () => {

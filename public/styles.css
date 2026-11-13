@@ -286,3 +286,34 @@ button.action-btn.danger{background:#b91c1c}
 @media (min-width:481px) and (max-width:900px){
   .mascot-stage{width:74px;height:74px}
 }
+
+
+/* ============================================================
+   SIKLAB 2.1 — ADDITIONS (mode switch, admin session bar, dll.)
+   ============================================================ */
+
+/* Mode Switch */
+.mode-switch{display:flex;gap:6px;background:#f0ebe0;border:2px solid var(--line);padding:4px;border-radius:var(--radius)}
+.mode-btn{flex:1;background:transparent;border:none;padding:8px 10px;font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;border-radius:3px;color:var(--ink);transition:background .15s,color .15s}
+.mode-btn:hover{background:rgba(17,17,17,.05)}
+.mode-btn.active{background:var(--ink);color:var(--accent-sec)}
+.mode-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Admin Head Actions */
+.modal-head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.modal-head-actions .small-btn{white-space:nowrap;height:30px;min-height:30px;display:inline-flex;align-items:center;padding:0 10px}
+
+/* Admin Export Button */
+.admin-export-btn{width:100%;padding:12px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;border:2px solid var(--line);background:var(--accent);color:#fff;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:.3px;transition:transform .1s,box-shadow .1s,background .15s;margin-bottom:8px}
+.admin-export-btn.secondary{background:var(--accent-sec);color:var(--ink)}
+.admin-export-btn:hover:not(:disabled){box-shadow:3px 3px 0 var(--line);transform:translate(-1px,-1px)}
+.admin-export-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* Admin Status line */
+.admin-status{font-size:12px;font-weight:600;min-height:16px;margin-top:8px;text-align:center;word-break:break-word}
+
+/* Session meta PC group */
+.meta-card .v[title]{cursor:help}
+
+/* Jumlah PC Input */
+#inputJumlahPc{font-family:'Space Grotesk',ui-monospace,monospace;font-size:16px;font-weight:700;letter-spacing:1px}

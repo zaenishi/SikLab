@@ -44,11 +44,26 @@ function renderPcGrid(pcs){
     return `<div class="pc-card"><div class="pc-id">${escapeHtml(pc.name || pc.id)}</div><div class="pc-status-row"><span class="pc-dot ${st}"></span>${label}</div></div>`;
   }).join('');
 }
+
+// ============ HEARTBEAT (dukung multi-PC untuk perwakilan) ============
 setInterval(() => {
-  let activePcId = null, activeSessionId = null;
-  try { activePcId = localStorage.getItem('sessionPcId'); activeSessionId = localStorage.getItem('sessionId'); } catch(_){}
-  if (!activePcId || !activeSessionId) return;
-  apiPost({type:'pc_heartbeat', pcId:activePcId, sessionId:activeSessionId}).catch(() => {});
+  let sessionId = null, mode = 'individual';
+  let pcIds = [];
+  try {
+    sessionId = localStorage.getItem('sessionId');
+    mode = localStorage.getItem('sessionMode') || 'individual';
+    if (mode === 'representative') {
+      const multi = JSON.parse(localStorage.getItem('sessionPcIds') || '[]');
+      if (Array.isArray(multi)) pcIds = multi;
+    } else {
+      const single = localStorage.getItem('sessionPcId');
+      if (single) pcIds = [single];
+    }
+  } catch(_){}
+  if (!sessionId || !pcIds.length) return;
+  pcIds.forEach(pcId => {
+    apiPost({ type:'pc_heartbeat', pcId, sessionId }).catch(() => {});
+  });
 }, 30000);
 
 // ============ MENU ============
@@ -63,16 +78,23 @@ menuPopover.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-action]');
   if (!b) return;
   menuPopover.classList.remove('open');
-  if (b.dataset.action === 'stats') { pendingAdminAction = 'stats'; openPinModal(); }
-  else if (b.dataset.action === 'admin') { pendingAdminAction = null; openPinModal(); }
+  if (b.dataset.action === 'stats') openStats();
+  else if (b.dataset.action === 'admin') openAdminDashboard();
 });
 
 // ============ STATS ============
 async function openStats(){
+  const authed = await ensureAdminSession();
+  if (!authed) return;
   statsModal.classList.add('open');
   statsContent.innerHTML = '<div class="pc-loading">Memuat statistik...</div>';
   try {
-    const res = await adminApi('/api/admin/stats');
+    const res = await fetch('/api/admin/stats', { credentials:'same-origin', cache:'no-store' });
+    if (res.status === 401) {
+      statsContent.innerHTML = '<div class="pc-loading">Sesi berakhir. Silakan login ulang.</div>';
+      setTimeout(() => { statsModal.classList.remove('open'); requestAdminLogin(openStats); }, 900);
+      return;
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Stats error');

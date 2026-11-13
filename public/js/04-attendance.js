@@ -1,6 +1,6 @@
 'use strict';
 
-// ============ SENDING SEQUENCE (halus, tanpa teleport) ============
+// ============ SENDING SEQUENCE ============
 async function sendingSequence(sendFn){
   const stage = pageForm.querySelector('.mascot-stage');
   const svg = stage.querySelector('.mascot-svg');
@@ -35,16 +35,13 @@ async function sendingSequence(sendFn){
 
   let fetchPromise = null, ok = true;
   try {
-    // Crouch
     const tilt = flyer.querySelector('.mascot-tilt');
     if (tilt) await tilt.animate([{transform:'rotate(0deg)'},{transform:'rotate(8deg)'},{transform:'rotate(4deg)'}], {duration:280, easing:EASE_OUT, fill:'forwards'}).finished;
 
-    // Leap kecil
     await flyer.animate([
       {transform:'translate(0,0) scale(1,1)'},{transform:'translate(0,8px) scale(1.08,0.92)'},{transform:'translate(0,-22px) rotate(-4deg) scale(1,1)'}
     ], {duration:420, easing:EASE_OVER, fill:'forwards'}).finished;
 
-    // Box muncul dengan pop halus + ikut bob
     box.animate([
       {opacity:0, transform:'scale(0.3) rotate(-15deg)'},
       {opacity:1, transform:'scale(1.15) rotate(5deg)', offset:0.7},
@@ -52,14 +49,12 @@ async function sendingSequence(sendFn){
     ], {duration:300, easing:EASE_OVER, fill:'forwards'});
     await sleep(80);
 
-    // Terbang mendekati kotak (arc)
     await flyer.animate([
       {transform:'translate(0,-22px) rotate(-4deg)'},
       {transform:`translate(${hoverDx*0.5}px,${hoverDy*0.3 - 40}px) rotate(-8deg)`, offset:0.5},
       {transform:`translate(${hoverDx}px,${hoverDy}px) rotate(0deg)`}
     ], {duration:700, easing:EASE_IO, fill:'forwards'}).finished;
 
-    // Hover sebentar (kotak bereaksi)
     await Promise.all([
       flyer.animate([
         {transform:`translate(${hoverDx}px,${hoverDy}px) rotate(0deg) scale(1)`},
@@ -72,21 +67,18 @@ async function sendingSequence(sendFn){
       ], {duration:240, easing:'ease-in-out', fill:'forwards'}).finished
     ]);
 
-    // "Ambil": turun sedikit menyentuh kotak
     setRobotMood(flyer, 'focus');
     await flyer.animate([
       {transform:`translate(${hoverDx-6}px,${hoverDy-6}px) rotate(-4deg) scale(1.03)`},
       {transform:`translate(${targetDx}px,${targetDy}px) rotate(2deg) scale(1)`}
     ], {duration:340, easing:EASE_IN, fill:'forwards'}).finished;
 
-    // Recoil kotak saat dipegang
     await box.animate([
       {transform:'translate(0,0) scale(1) rotate(0)'},
       {transform:'translate(-4px,-6px) scale(1.1) rotate(-6deg)', offset:0.5},
       {transform:'translate(0,0) scale(1) rotate(0)'}
     ], {duration:240, easing:EASE_OVER, fill:'forwards'}).finished;
 
-    // Transfer kotak DOM → SVG group
     const flyerAtGrab = flyer.getBoundingClientRect();
     const boxAtGrab = box.getBoundingClientRect();
     const scale = 130 / flyerAtGrab.width;
@@ -109,7 +101,6 @@ async function sendingSequence(sendFn){
     box.remove();
     flyer.appendChild(bg);
 
-    // Sedikit melambung sebelum terbang
     await flyer.animate([
       {transform:`translate(${targetDx}px,${targetDy}px) rotate(2deg) scale(1,1)`, offset:0},
       {transform:`translate(${targetDx}px,${targetDy+6}px) rotate(2deg) scale(1.08,0.92)`, offset:0.2},
@@ -117,7 +108,6 @@ async function sendingSequence(sendFn){
       {transform:`translate(${targetDx}px,${targetDy-32}px) rotate(-2deg) scale(1,1)`}
     ], {duration:520, easing:EASE_OVER, fill:'forwards'}).finished;
 
-    // Terbang keluar layar (kanan atas) — FADE OUT, tanpa teleport
     const offX = targetDx + 560;
     const offY = targetDy - 420;
     await flyer.animate([
@@ -126,7 +116,6 @@ async function sendingSequence(sendFn){
       {transform:`translate(${offX}px,${offY}px) scale(0.9) rotate(14deg)`, opacity:0}
     ], {duration:640, easing:EASE_IN, fill:'forwards'}).finished;
 
-    // Fetch berjalan saat robot "mengantar"
     fetchPromise = sendFn();
     btn.innerHTML = '<span class="spinner"></span>MENGIRIM...';
 
@@ -134,7 +123,6 @@ async function sendingSequence(sendFn){
     try { await fetchPromise; } catch(e) { ok = false; }
     await sleep(ok ? 200 : 400);
 
-    // Kembali dari arah yang sama (kanan atas)
     await flyer.animate([
       {transform:`translate(${offX}px,${offY}px) scale(0.9) rotate(14deg)`, opacity:0},
       {transform:`translate(${targetDx+200}px,${targetDy-160}px) scale(1) rotate(-6deg)`, opacity:1, offset:0.55},
@@ -168,6 +156,7 @@ async function sendingSequence(sendFn){
 // ============ FETCH ============
 async function doFetch(payload){
   const res = await apiPost(payload);
+  const data = res.data || {};
   const now = Date.now();
   try {
     localStorage.setItem('lastSubmit', String(now));
@@ -175,14 +164,25 @@ async function doFetch(payload){
     localStorage.setItem('sessionNama', payload.nama);
     localStorage.setItem('sessionKelas', payload.kelas);
     localStorage.setItem('sessionTujuan', payload.tujuan);
-    localStorage.setItem('sessionPcId', payload.pcId);
     localStorage.setItem('sessionId', payload.sessionId);
     localStorage.setItem('lastNama', payload.nama);
     localStorage.setItem('lastKelas', payload.kelas);
+    if (payload.mode === 'representative') {
+      localStorage.setItem('sessionMode', 'representative');
+      localStorage.setItem('sessionJumlahPc', String(payload.jumlahPc || 0));
+      localStorage.setItem('sessionPcIds', JSON.stringify(data.pcIds || []));
+      localStorage.removeItem('sessionPcId');
+    } else {
+      localStorage.setItem('sessionMode', 'individual');
+      localStorage.setItem('sessionPcId', payload.pcId);
+      localStorage.removeItem('sessionPcIds');
+      localStorage.removeItem('sessionJumlahPc');
+    }
   } catch(_){}
   bumpDailyCount();
   return res;
 }
+
 async function isPcAvailable(pcId){
   try {
     const res = await apiGet('pcStatus');
@@ -203,13 +203,14 @@ f.addEventListener('submit', async (e) => {
     const last = +localStorage.getItem('lastSubmit') || 0;
     if (Date.now() - last < COOLDOWN_MS) { showMsg('Tunggu sebentar sebelum mengirim lagi.', 'err'); return; }
   } catch(_){}
-  const nama = f.nama.value.trim(), kelas = f.kelas.value;
+  const nama = f.nama.value.trim();
+  const kelas = f.kelas.value;
   let tujuan = f.tujuan.value;
-  const pcId = pcSel.value;
-  if (!nama || !kelas || !tujuan || !pcId) {
-    showMsg('Lengkapi semua data termasuk PC yang dipakai.', 'err');
-    mascotSay('Isi semua data lalu pilih PC.', 'confused', 4000);
-    if (!pcId) pcSel.focus();
+  const mode = currentMode;
+
+  if (!nama || !kelas || !tujuan) {
+    showMsg('Lengkapi nama, kelas, dan tujuan.', 'err');
+    mascotSay('Isi nama, kelas, dan tujuan dulu.', 'confused', 4000);
     return;
   }
   if (tujuan === 'Lainnya') {
@@ -217,28 +218,55 @@ f.addEventListener('submit', async (e) => {
     if (!t) { showMsg('Isi keterangan tujuan lainnya.', 'err'); inputLain.focus(); return; }
     tujuan = 'Lainnya: ' + t;
   }
-  btn.disabled = true;
-  const available = await isPcAvailable(pcId);
-  if (!available) {
-    showMsg('PC ' + pcId + ' baru saja dipakai orang lain. Pilih PC lain.', 'err');
-    mascotSay('PC ' + pcId + ' sudah dipakai. Pilih PC lain.', 'confused', 4000);
-    loadPcOptions();
-    btn.disabled = false;
-    return;
+
+  let payload, chosenPcId = '';
+  if (mode === 'representative') {
+    const jumlahEl = $('inputJumlahPc');
+    const jumlahPc = parseInt(jumlahEl ? jumlahEl.value : '', 10);
+    if (!Number.isInteger(jumlahPc) || jumlahPc < 1 || jumlahPc > PC_COUNT) {
+      showMsg('Jumlah PC harus bilangan bulat 1–' + PC_COUNT + '.', 'err');
+      if (jumlahEl) jumlahEl.focus();
+      mascotSay('Jumlah PC tidak valid. Isi angka 1 sampai ' + PC_COUNT + '.', 'confused', 4000);
+      return;
+    }
+    const sessionId = genSessionId();
+    const mulaiISO = new Date().toISOString();
+    payload = { type:'start', mode:'representative', sessionId, nama, kelas, tujuan, jumlahPc, mulai:mulaiISO };
+  } else {
+    const pcId = pcSel.value;
+    if (!pcId) {
+      showMsg('Pilih PC yang dipakai.', 'err');
+      pcSel.focus();
+      return;
+    }
+    chosenPcId = pcId;
+    const available = await isPcAvailable(pcId);
+    if (!available) {
+      showMsg('PC ' + pcId + ' baru saja dipakai orang lain. Pilih PC lain.', 'err');
+      mascotSay('PC ' + pcId + ' sudah dipakai. Pilih PC lain.', 'confused', 4000);
+      loadPcOptions();
+      return;
+    }
+    const sessionId = genSessionId();
+    const mulaiISO = new Date().toISOString();
+    payload = { type:'start', mode:'individual', sessionId, nama, kelas, tujuan, pcId, mulai:mulaiISO };
   }
-  const sessionId = genSessionId();
-  const mulaiISO = new Date().toISOString();
-  const payload = {type:'start', sessionId, nama, kelas, tujuan, pcId, mulai:mulaiISO};
+
+  btn.disabled = true;
   btn.dataset.sending = '1';
   const origText = 'Kirim Kehadiran';
   btn.textContent = 'MENGIRIM...';
+
   const ok = await sendingSequence(() => doFetch(payload));
   btn.dataset.sending = '0';
   if (ok) {
     const btnRect = btn.getBoundingClientRect();
     confettiBurst(btnRect.left + btnRect.width / 2, btnRect.top);
-    showToast({message:'Kehadiran berhasil dicatat!', type:'ok'});
-    // Momo muncul super singkat sebagai cameo sukses
+    const successMsg = mode === 'representative'
+      ? 'Kunjungan perwakilan berhasil dicatat!'
+      : 'Kehadiran berhasil dicatat!';
+    showToast({message: successMsg, type:'ok'});
+
     runScene(async () => {
       const tpl = $('mushroomTpl');
       const clone = tpl.content.firstElementChild.cloneNode(true);
@@ -260,21 +288,25 @@ f.addEventListener('submit', async (e) => {
       await clone.animate([{opacity:1},{opacity:0, transform:`translate(${x}px,${y-30}px) scale(0.7)`}], {duration:400, easing:EASE_IN, fill:'forwards'}).finished;
       clone.remove();
     });
+
     f.reset();
     refreshDateTimeFields();
     lainWrap.classList.remove('open');
     inputLain.required = false;
     initPcOptions();
     nameReacted = false;
-    const start = +localStorage.getItem('sessionStart') || Date.now();
-    await transitionToSession({
-      start,
+
+    const sessionMode = localStorage.getItem('sessionMode') || 'individual';
+    const sessionData = {
+      start: +localStorage.getItem('sessionStart') || Date.now(),
       nama: localStorage.getItem('sessionNama') || nama,
       kelas: localStorage.getItem('sessionKelas') || kelas,
       tujuan: localStorage.getItem('sessionTujuan') || tujuan,
-      pcId: localStorage.getItem('sessionPcId') || pcId
-    });
-    startTimer(start);
+      mode: sessionMode,
+      pcId: localStorage.getItem('sessionPcId') || chosenPcId
+    };
+    await transitionToSession(sessionData);
+    startTimer(sessionData.start);
     setupSessionMascots();
   } else {
     showMsg('Gagal mengirim. Periksa koneksi lalu coba lagi.', 'err');

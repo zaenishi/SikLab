@@ -1,6 +1,6 @@
 {
   "name": "siklab-secure",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "SikLab modular web application for Vercel",
   "engines": {
@@ -14,6 +14,7 @@
     "set-domain": "node scripts/set-domain.js"
   },
   "dependencies": {
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "xlsx": "^0.18.5"
   }
 }

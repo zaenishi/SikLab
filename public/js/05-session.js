@@ -43,7 +43,21 @@ function populateSession(data){
   sesName.textContent = data.nama || '—';
   sesClass.textContent = data.kelas || '—';
   sesTujuan.textContent = data.tujuan || '—';
-  sesPc.textContent = data.pcId || '—';
+  const mode = data.mode || localStorage.getItem('sessionMode') || 'individual';
+  if (mode === 'representative') {
+    let pcIds = [];
+    try { pcIds = JSON.parse(localStorage.getItem('sessionPcIds') || '[]'); } catch(_){}
+    const jumlah = localStorage.getItem('sessionJumlahPc') || pcIds.length || '';
+    if (pcIds.length) {
+      sesPc.textContent = jumlah + ' PC';
+      sesPc.title = pcIds.join(', ');
+    } else {
+      sesPc.textContent = jumlah ? jumlah + ' PC' : '—';
+    }
+  } else {
+    sesPc.textContent = data.pcId || '—';
+    sesPc.title = data.pcId || '';
+  }
   sesMulai.textContent = fmtTime(data.start);
 }
 function startTimer(startTime){
@@ -112,12 +126,21 @@ function populateSummary(){
   const nama = localStorage.getItem('sessionNama') || '—';
   const kelas = localStorage.getItem('sessionKelas') || '—';
   const tujuan = localStorage.getItem('sessionTujuan') || '—';
-  const pcId = localStorage.getItem('sessionPcId') || '—';
+  const mode = localStorage.getItem('sessionMode') || 'individual';
+  let pcDisplay = '—';
+  if (mode === 'representative') {
+    let pcIds = [];
+    try { pcIds = JSON.parse(localStorage.getItem('sessionPcIds') || '[]'); } catch(_){}
+    const jumlah = localStorage.getItem('sessionJumlahPc') || pcIds.length || '';
+    pcDisplay = jumlah ? jumlah + ' PC' : (pcIds.join(', ') || '—');
+  } else {
+    pcDisplay = localStorage.getItem('sessionPcId') || '—';
+  }
   const dur = Date.now() - start;
   sessionSummary.innerHTML = `
     <div class="row"><span class="k">Nama</span><span class="v">${escapeHtml(nama)}</span></div>
     <div class="row"><span class="k">Kelas</span><span class="v">${escapeHtml(kelas)}</span></div>
-    <div class="row"><span class="k">PC</span><span class="v">${escapeHtml(pcId)}</span></div>
+    <div class="row"><span class="k">${mode === 'representative' ? 'Jumlah PC' : 'PC'}</span><span class="v">${escapeHtml(pcDisplay)}</span></div>
     <div class="row"><span class="k">Tujuan</span><span class="v">${escapeHtml(tujuan)}</span></div>
     <div class="row"><span class="k">Durasi</span><span class="v">${fmtDur(dur)}</span></div>
     <div class="row"><span class="k">Mulai</span><span class="v">${fmtTime(start)}</span></div>
@@ -153,19 +176,24 @@ async function endSession(){
     const nama = localStorage.getItem('sessionNama') || '—';
     const kelas = localStorage.getItem('sessionKelas') || '—';
     const tujuan = localStorage.getItem('sessionTujuan') || '—';
-    const pcId = localStorage.getItem('sessionPcId') || '';
+    const mode = localStorage.getItem('sessionMode') || 'individual';
     const sessionId = localStorage.getItem('sessionId') || '';
+    let pcId = localStorage.getItem('sessionPcId') || '';
+    let pcIds = [];
+    try { pcIds = JSON.parse(localStorage.getItem('sessionPcIds') || '[]'); } catch(_){}
+    if (mode === 'representative' && !pcId) pcId = pcIds[0] || '';
+
     const durasi = end - start;
     try {
       const hist = JSON.parse(localStorage.getItem('labHistory') || '[]');
-      hist.unshift({nama, kelas, tujuan, pcId, mulai:start, selesai:end, durasi, time:fmtDateTime(start)});
+      hist.unshift({nama, kelas, tujuan, pcId, mode, pcIds, mulai:start, selesai:end, durasi, time:fmtDateTime(start)});
       localStorage.setItem('labHistory', JSON.stringify(hist.slice(0, 30)));
     } catch(_){}
-    ['sessionStart','sessionNama','sessionKelas','sessionTujuan','sessionPcId','sessionId'].forEach(k => { try { localStorage.removeItem(k); } catch(_){} });
-    const payload = {type:'end', sessionId, selesai:new Date(end).toISOString(), pcId};
-    try {
-      await apiPost(payload);
-    } catch(_){}
+    ['sessionStart','sessionNama','sessionKelas','sessionTujuan','sessionPcId','sessionId','sessionMode','sessionPcIds','sessionJumlahPc'].forEach(k => { try { localStorage.removeItem(k); } catch(_){} });
+    const payload = { type:'end', sessionId, selesai:new Date(end).toISOString(), mode };
+    if (mode !== 'representative') payload.pcId = pcId;
+    try { await apiPost(payload); } catch(_){}
+
     clearInterval(timerInterval);
     await transitionToForm();
     prefillForm();
@@ -191,7 +219,15 @@ window.addEventListener('storage', (e) => {
     const start = +localStorage.getItem('sessionStart') || 0;
     if (start) {
       if (!pageSession.classList.contains('active')) {
-        transitionToSession({start, nama:localStorage.getItem('sessionNama') || '—', kelas:localStorage.getItem('sessionKelas') || '—', tujuan:localStorage.getItem('sessionTujuan') || '—', pcId:localStorage.getItem('sessionPcId') || '—'}).then(() => { startTimer(start); setupSessionMascots(); });
+        const data = {
+          start,
+          nama: localStorage.getItem('sessionNama') || '—',
+          kelas: localStorage.getItem('sessionKelas') || '—',
+          tujuan: localStorage.getItem('sessionTujuan') || '—',
+          mode: localStorage.getItem('sessionMode') || 'individual',
+          pcId: localStorage.getItem('sessionPcId') || '—'
+        };
+        transitionToSession(data).then(() => { startTimer(start); setupSessionMascots(); });
       } else startTimer(start);
     } else if (pageSession.classList.contains('active')) {
       transitionToForm().then(() => prefillForm());

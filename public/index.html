@@ -12,14 +12,13 @@
 <meta property="og:description" content="Pencatatan kunjungan dan pemantauan status PC laboratorium komputer.">
 <meta property="og:site_name" content="SikLab">
 <meta name="twitter:card" content="summary">
-<link rel="canonical" href="https://YOUR-DOMAIN.vercel.app/">
+<link rel="canonical" href="https://siklab-three.vercel.app/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
-
 </head>
 <body>
 <main>
@@ -47,19 +46,31 @@
       </div>
 
       <form id="f" autocomplete="off" novalidate>
+        <div class="field-group">
+          <label>Mode Kunjungan</label>
+          <div class="mode-switch" role="tablist">
+            <button type="button" class="mode-btn active" data-mode="individual" role="tab">Individu</button>
+            <button type="button" class="mode-btn" data-mode="representative" role="tab">Perwakilan Kelas</button>
+          </div>
+        </div>
         <div class="row-fields">
           <div class="field-group"><label for="tgl">Tanggal</label><input id="tgl" readonly tabindex="-1" placeholder="Tanggal"></div>
           <div class="field-group"><label for="jam">Jam</label><input id="jam" readonly tabindex="-1" placeholder="Jam"></div>
         </div>
-        <div class="field-group"><label for="inputNama">Nama Lengkap</label><input name="nama" id="inputNama" required maxlength="60" placeholder="Nama sesuai presensi"></div>
+        <div class="field-group"><label for="inputNama">Nama Lengkap / Ketua / Wakil</label><input name="nama" id="inputNama" required maxlength="60" placeholder="Nama sesuai presensi"></div>
         <div class="row-fields">
           <div class="field-group"><label for="inputKelas">Kelas</label><select name="kelas" id="inputKelas" required><option value="">Pilih kelas</option></select></div>
           <div class="field-group"><label for="inputTujuan">Tujuan</label><select name="tujuan" id="inputTujuan" required><option value="">Pilih tujuan</option><option>Pembelajaran</option><option>Praktik / Tugas</option><option>Ujian</option><option>Ekskul</option><option>Mengerjakan Proyek</option><option>Lainnya</option></select></div>
         </div>
-        <div class="field-group">
+        <div class="field-group" id="pcSelectWrap">
           <label for="inputPc">Pilih PC</label>
           <select name="pc" id="inputPc" required><option value="">Pilih PC</option></select>
           <div class="pc-hint" id="pcHint">Memuat status PC...</div>
+        </div>
+        <div class="field-group" id="jumlahPcWrap" style="display:none">
+          <label for="inputJumlahPc">Jumlah PC yang Dipakai</label>
+          <input type="number" name="jumlahPc" id="inputJumlahPc" min="1" max="44" step="1" placeholder="Contoh: 6" inputmode="numeric">
+          <div class="pc-hint" id="jumlahPcHint">Server akan memilih PC kosong secara otomatis.</div>
         </div>
         <div id="lain-wrap"><div class="inner"><div class="field-group" style="padding-top:2px;"><label for="inputLain">Tujuan Lainnya</label><input name="tujuan_lain" id="inputLain" maxlength="80" placeholder="Jelaskan secara ringkas"></div></div></div>
         <input class="hp" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
@@ -241,7 +252,16 @@
 </div>
 
 <div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-label="Statistik lab">
-  <div class="modal-card"><div class="modal-head"><h2>Statistik Lab</h2><button class="modal-close-btn" data-close="statsModal">×</button></div><div id="statsContent"><div class="pc-loading">Memuat statistik...</div></div></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Statistik Lab</h2>
+      <div class="modal-head-actions">
+        <button type="button" class="small-btn danger" id="statsLogoutBtn" title="Keluar Admin">Keluar</button>
+        <button class="modal-close-btn" data-close="statsModal">×</button>
+      </div>
+    </div>
+    <div id="statsContent"><div class="pc-loading">Memuat statistik...</div></div>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-label="Login admin">
@@ -256,15 +276,33 @@
 
 <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-label="Dashboard admin">
   <div class="modal-card">
-    <div class="modal-head"><h2>Dashboard Admin</h2><button class="modal-close-btn" data-close="adminModal">×</button></div>
+    <div class="modal-head">
+      <h2>Dashboard Admin</h2>
+      <div class="modal-head-actions">
+        <button type="button" class="small-btn danger" id="adminLogoutBtn" title="Keluar Admin">Keluar</button>
+        <button class="modal-close-btn" data-close="adminModal">×</button>
+      </div>
+    </div>
     <div class="admin-tabs"><button type="button" class="admin-tab active" data-tab="export">Export</button><button type="button" class="admin-tab" data-tab="manage">Kelola</button><button type="button" class="admin-tab" data-tab="danger">Bahaya</button></div>
-    <div class="admin-content active" data-content="export"><p>Download semua data kunjungan dari spreadsheet sebagai CSV.</p><button type="button" id="exportCsvBtn" style="width:100%;padding:12px">Download CSV</button><div id="exportStatus" style="margin-top:10px;font-size:12px;font-weight:600;text-align:center"></div></div>
+    <div class="admin-content active" data-content="export">
+      <p>Download semua data kunjungan dari spreadsheet.</p>
+      <button type="button" id="exportXlsxBtn" class="admin-export-btn">Export Excel (.xlsx)</button>
+      <button type="button" id="exportCsvBtn" class="admin-export-btn secondary">Download CSV</button>
+      <div id="exportStatus" class="admin-status"></div>
+    </div>
     <div class="admin-content" data-content="manage">
       <div class="admin-action"><label for="newPin">Ubah PIN Admin (6–12 digit)</label><input type="password" id="newPin" maxlength="12" inputmode="numeric" placeholder="PIN baru"><button type="button" id="savePinBtn">Simpan PIN</button></div>
       <div class="admin-action"><label>Reset Status PC</label><p style="margin:0 0 8px">Tandai semua PC sebagai kosong (idle).</p><button type="button" id="resetPcBtn">Reset Semua PC</button></div>
-      <div id="manageStatus" style="font-size:12px;font-weight:600;min-height:16px;margin-top:8px"></div>
+      <div id="manageStatus" class="admin-status"></div>
     </div>
-    <div class="admin-content" data-content="danger"><p>Hati-hati. Tindakan ini tidak bisa dibatalkan.</p><div class="admin-action"><button type="button" class="danger" id="adminClearHistBtn" style="width:100%;margin-bottom:8px">Hapus riwayat perangkat ini</button><button type="button" class="danger" id="adminClearAllBtn" style="width:100%">Hapus semua data lokal</button></div><div id="dangerStatus" style="font-size:12px;font-weight:600;min-height:16px;margin-top:8px"></div></div>
+    <div class="admin-content" data-content="danger">
+      <p>Hati-hati. Tindakan ini tidak bisa dibatalkan.</p>
+      <div class="admin-action">
+        <button type="button" class="danger" id="adminClearHistBtn" style="width:100%;margin-bottom:8px">Hapus riwayat perangkat ini</button>
+        <button type="button" class="danger" id="adminClearAllBtn" style="width:100%">Hapus semua data lokal</button>
+      </div>
+      <div id="dangerStatus" class="admin-status"></div>
+    </div>
   </div>
 </div>
 
