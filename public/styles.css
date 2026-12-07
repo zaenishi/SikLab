@@ -317,3 +317,159 @@ button.action-btn.danger{background:#b91c1c}
 
 /* Jumlah PC Input */
 #inputJumlahPc{font-family:'Space Grotesk',ui-monospace,monospace;font-size:16px;font-weight:700;letter-spacing:1px}
+
+/* ============================================================
+SIKLAB v2.4 — SIGNATURE MODAL + REKAP + CLEAN PRINT (APPEND-ONLY)
+============================================================ */
+
+/* Signature Modal Overlay */
+.sig-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 3000;
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.sig-modal-overlay.active { display: flex; }
+.sig-modal-card {
+  background: var(--card); border: 3px solid var(--ink); border-radius: var(--radius);
+  width: 100%; max-width: 420px; padding: 18px; box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+}
+.sig-modal-header {
+  font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700;
+  margin-bottom: 12px; text-align: center; color: var(--ink);
+}
+.sig-canvas-container {
+  position: relative; width: 100%; height: 160px;
+  border: 2px dashed var(--line); border-radius: var(--radius);
+  background: #fff; overflow: hidden; touch-action: none;
+}
+.sig-canvas {
+  display: block; width: 100%; height: 100%; cursor: crosshair;
+  touch-action: none; user-select: none;
+}
+.sig-placeholder {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 12px; pointer-events: none; transition: opacity .2s;
+}
+.sig-placeholder.hidden { opacity: 0; }
+.sig-actions { display: flex; gap: 8px; margin-top: 12px; }
+.sig-actions button {
+  flex: 1; padding: 10px; font-size: 13px; font-weight: 700;
+  border: 2px solid var(--ink); border-radius: var(--radius);
+  cursor: pointer; font-family: inherit;
+}
+.sig-actions .btn-clear { background: #fee2e2; color: var(--err); }
+.sig-actions .btn-save { background: var(--accent); color: #fff; }
+.sig-actions .btn-skip { background: transparent; color: var(--muted); }
+.sig-hint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; line-height: 1.4; }
+
+/* Cached Signature Preview */
+.cached-sig-preview {
+  margin-top: 8px; padding: 8px; border: 2px solid var(--line); border-radius: var(--radius);
+  background: var(--card); display: none; align-items: center; gap: 10px;
+  font-size: 12px; font-weight: 600;
+}
+.cached-sig-preview.visible { display: flex; }
+.cached-sig-preview img {
+  max-height: 36px; max-width: 80px; object-fit: contain;
+  border: 1px solid var(--line); border-radius: 3px; background: #fff;
+}
+.cached-sig-preview .change-sig-btn {
+  color: var(--accent); text-decoration: underline; cursor: pointer;
+  font-weight: 700; margin-left: auto; font-size: 11px;
+}
+
+/* Rekap Filters */
+.rekap-filters { background: #fdf6ec; border: 2px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+.rekap-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.rekap-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.rekap-actions .action-btn { flex: 1; min-width: 140px; font-size: 12px; padding: 10px; }
+
+/* Rekap Table (screen view) */
+#rekapTable { margin-top: 14px; overflow-x: auto; }
+.rekap-print-table {
+  width: 100%; min-width: 600px; border-collapse: collapse;
+  font-family: 'Public Sans', sans-serif; font-size: 12px;
+}
+.rekap-print-table thead th {
+  background: #1a5fb4; color: #fff; padding: 8px 10px;
+  text-align: left; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.5px; border: 1px solid #0d3b7a; font-size: 11px;
+}
+.rekap-print-table tbody td {
+  padding: 6px 10px; border: 1px solid #ccc; vertical-align: middle; word-wrap: break-word;
+}
+.rekap-print-table tbody tr:nth-child(even) { background: #f9f9f9; }
+.rekap-print-table .sig-cell img { max-width: 80px; max-height: 40px; object-fit: contain; display: block; }
+
+
+/* ============================================================
+   SikLab 3.0 — Admin tunggal, status jaringan, grafik, cetak
+   ============================================================ */
+.admin-open-btn{width:auto;padding:0 12px;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;background:var(--ink);color:var(--accent-sec)}
+.admin-open-btn:disabled{opacity:.6;cursor:wait}
+.conn-dot.slow{background:#d97706;box-shadow:0 0 0 2px rgba(217,119,6,.25);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.outbox-note{color:#b45309}
+.modal-card.wide{max-width:760px}
+.admin-timer{font-family:'Space Grotesk',monospace;font-size:11px;font-weight:700;color:var(--muted)}
+.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.admin-toolbar select{width:auto;min-width:140px}
+.admin-tabs{position:sticky;top:-18px;z-index:3;background:var(--card);padding-top:6px}
+.stats-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.muted-sm{color:var(--muted);font-size:10px}
+.pc-summary-row{font-size:12px;padding:4px 2px 8px}
+.pc-note{font-size:11px;color:#b45309;font-weight:600;padding:2px 2px 6px;grid-column:1/-1}
+.bar-row{display:grid;grid-template-columns:minmax(70px,28%) 1fr auto;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+.bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bar-track{height:8px;background:#e5e0d4;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:4px}
+.bar-val{font-family:'Space Grotesk',monospace;font-size:11px;font-weight:700}
+.mini-chart{display:flex;align-items:flex-end;gap:3px;height:96px;padding-top:4px}
+.mc-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.mc-bar{width:100%;background:var(--accent);border:1.5px solid var(--ink);border-bottom:0;border-radius:2px 2px 0 0;min-height:2px}
+.mc-bar.alt{background:var(--accent-sec)}
+.mc-col span{font-size:9px;color:var(--muted);margin-top:2px;font-family:'Space Grotesk',monospace}
+.admin-pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-bottom:10px}
+.apc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:2px solid var(--line);border-radius:3px;background:#fff;cursor:pointer;font-family:'Space Grotesk',sans-serif}
+.apc b{font-size:14px}.apc span{font-size:9px;text-transform:uppercase;color:var(--muted)}
+.apc.active{background:#fee2e2}.apc.idle{background:#dcfce7}.apc.offline{background:#e5e7eb;opacity:.8}
+.apc.sel{outline:3px solid var(--accent);outline-offset:1px}
+.admin-pc-actions{border:2px dashed var(--line);border-radius:var(--radius);padding:10px;margin-bottom:12px;background:#fdf6ec}
+.admin-pc-selected{font-family:'Space Grotesk',sans-serif;font-weight:700;margin-bottom:6px}
+.admin-pc-summary{font-size:12px}
+.check-row{display:flex!important;align-items:center;gap:8px;font-size:12px!important;text-transform:none!important;margin:6px 0!important}
+.check-row input{width:auto;margin:0}
+.admin-action{border-bottom:1px dashed #d6cfbf;padding-bottom:12px;margin-bottom:12px}
+.admin-action.danger-zone{border:2px solid var(--err);border-radius:var(--radius);padding:10px;background:#fff5f5}
+.admin-report{margin-top:8px;font-size:12px;word-break:break-word}
+.rl{display:flex;gap:6px;padding:2px 0}.rl.ok{color:var(--ok)}.rl.bad{color:var(--err);font-weight:700}.rl.info{color:#b45309}
+.hash-box{display:block;margin-top:6px;padding:6px;background:#111;color:#f2c94c;border-radius:3px;font-size:10px;word-break:break-all;user-select:all}
+.rekap-print-table .sig-cell img{max-width:80px;max-height:34px}
+
+/* ---------- CETAK A4 ---------- */
+#printArea{display:none}
+@media print{
+  /* margin 0 menyembunyikan teks header/footer bawaan browser (judul halaman, tanggal, URL);
+     margin kertas dibuat lewat padding .print-sheet */
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff!important;margin:0!important;padding:0!important;display:block!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important}
+  .print-sheet{box-sizing:border-box;width:210mm;height:297mm;padding:10mm 12mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+  .print-sheet:not(:last-child){break-after:page;page-break-after:always}
+  .print-title{border:1.5px solid #000;padding:3.2mm 4mm;margin-bottom:4mm;text-align:center;font:700 14pt/1.25 Arial,Helvetica,sans-serif;color:#000}
+  .physical-print-table{width:100%;border-collapse:collapse;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.2;color:#000}
+  .physical-print-table thead th{height:9mm;background:#1a5fb4!important;color:#fff!important;border:1px solid #000;padding:0 4px;text-align:center;font-weight:700;letter-spacing:.5px;font-size:10pt}
+  .physical-print-table tbody tr{height:12mm;break-inside:avoid}
+  .physical-print-table tbody td{height:12mm;border:1px solid #000;padding:0 5px;vertical-align:middle;overflow:hidden}
+  .pc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;word-break:break-word;overflow-wrap:anywhere;max-height:10.5mm}
+  .pc.fs{font-size:8.5pt;line-height:1.15}
+  .pc.fx{font-size:7pt;line-height:1.12}
+  .pt-time{font-size:7.5pt;color:#333}
+  .physical-print-table .sig-col{text-align:center;padding:1px 3px}
+  .print-sig-img{display:inline-block;max-width:100%;max-height:10mm;object-fit:contain;vertical-align:middle;visibility:visible!important}
+}
+@media (max-width:480px){
+  .stats-grid3{grid-template-columns:repeat(2,1fr)}
+  .modal-card.wide{padding:14px}
+  .admin-open-btn{padding:0 9px}
+}

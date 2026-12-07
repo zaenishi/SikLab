@@ -68,16 +68,26 @@ function bumpDailyCount(){
   el.classList.add('flip');
 }
 
-// ============ ONLINE/OFFLINE ============
-function setConn(online){
+// ============ STATUS KONEKSI (online | sinyal lemah | offline) ============
+function setConn(state){
+  const online = state !== 'offline';
   $('connDot').classList.toggle('offline', !online);
-  $('connState').textContent = online ? 'ONLINE' : 'OFFLINE';
+  $('connDot').classList.toggle('slow', state === 'slow');
+  $('connState').textContent = state === 'offline' ? 'OFFLINE' : state === 'slow' ? 'SINYAL LEMAH' : 'ONLINE';
   btn.disabled = !online || btn.dataset.cooldown === '1' || btn.dataset.sending === '1';
-  if (!online) mascotSay('Koneksi terputus. Periksa jaringan.', 'confused', 5000);
+  if (state === 'offline') mascotSay('Koneksi terputus. Periksa jaringan.', 'confused', 5000);
 }
-window.addEventListener('online', () => setConn(true));
-window.addEventListener('offline', () => setConn(false));
-setConn(navigator.onLine);
+window.addEventListener('siklab:net', e => setConn(e.detail.state));
+setConn(navigator.onLine === false ? 'offline' : 'good');
+function updateOutboxNote(){
+  const n = window.Outbox ? Outbox.size() : 0, el = $('outboxNote');
+  if (!el) return;
+  el.hidden = !n;
+  el.textContent = n ? ' | ' + n + ' menunggu terkirim' : '';
+}
+window.addEventListener('siklab:outbox', updateOutboxNote);
+setInterval(updateOutboxNote, 5000);
+updateOutboxNote();
 
 // ============ HELPERS ============
 function fmtDur(ms){
@@ -212,8 +222,37 @@ try {
 } catch(_){}
 
 // ============ PC OPTIONS ============
-let pcFetchInFlight = false;
-let pcLastFetchAt = 0;
+// Normalisasi respons status PC (mendukung pcId/id dan nama/name).
+function normalizePcs(raw){
+  const map = new Map();
+  (raw || []).forEach(p => {
+    const id = String(p.pcId || p.id || '').trim();
+    if (!id) return;
+    const st = ['active', 'idle', 'offline'].includes(p.status) ? p.status : 'idle';
+    map.set(id, { id, name: p.nama || p.name || id, status: st, catatan: p.catatan || '' });
+  });
+  return map;
+}
+let pcInFlight = null, pcLastFetchAt = 0;
+function readPcCache(){ try { return JSON.parse(localStorage.getItem('pcCache') || 'null'); } catch(_) { return null; } }
+// Ambil status PC. Permintaan yang sama dipakai bersama; hasil terakhir disimpan untuk sinyal buruk.
+function getPcStatus(force){
+  if (pcInFlight) return pcInFlight;
+  const url = '/api/public/pc-status' + (force ? '?fresh=' + Date.now() : '');
+  pcInFlight = SikApi.get(url, { timeoutMs: 9000, retries: 1, retryDelay: 600 })
+    .then(data => {
+      pcLastFetchAt = Date.now();
+      try { localStorage.setItem('pcCache', JSON.stringify({ t: Date.now(), pcs: data.pcs })); } catch(_){}
+      return { pcs: normalizePcs(data.pcs), stale: false, t: Date.now() };
+    })
+    .catch(err => {
+      const c = readPcCache();
+      if (c && c.pcs) return { pcs: normalizePcs(c.pcs), stale: true, t: c.t, error: err };
+      throw err;
+    })
+    .finally(() => { pcInFlight = null; });
+  return pcInFlight;
+}
 function initPcOptions(){
   while (pcSel.options.length > 1) pcSel.remove(1);
   for (let i = 1; i <= PC_COUNT; i++) {
@@ -227,42 +266,31 @@ function setPcHint(text, level){
   pcHint.classList.remove('warn', 'info');
   if (level) pcHint.classList.add(level);
 }
-async function loadPcOptions(){
-  if (pcFetchInFlight) return;
-  if (Date.now() - pcLastFetchAt < 8000) return;
-  pcFetchInFlight = true;
-  pcLastFetchAt = Date.now();
+async function loadPcOptions(force){
+  if (!force && Date.now() - pcLastFetchAt < 6000) return;
   const currentValue = pcSel.value;
-  const activeSet = new Set();
-  let fetchOk = false;
-  try {
-    const res = await apiGet('pcStatus');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.pcs)) {
-        fetchOk = true;
-        data.pcs.forEach(pc => { if (pc.status === 'active') activeSet.add(pc.id); });
-      }
-    }
-  } catch(_){}
+  let result = null;
+  try { result = await getPcStatus(force); } catch(_){}
+  const blocked = new Map();
+  if (result) result.pcs.forEach((p, id) => { if (p.status !== 'idle') blocked.set(id, p.status); });
   for (let i = 1; i <= PC_COUNT; i++) {
     const id = 'PC-' + String(i).padStart(2, '0');
-    const opt = pcSel.querySelector(`option[value="${id}"]`);
+    const opt = pcSel.querySelector('option[value="' + id + '"]');
     if (!opt) continue;
-    if (activeSet.has(id)) { opt.disabled = true; opt.textContent = id + ' — TERPAKAI'; }
-    else { opt.disabled = false; opt.textContent = id; }
+    const st = blocked.get(id);
+    opt.disabled = !!st;
+    opt.textContent = st === 'active' ? id + ' — TERPAKAI' : st === 'offline' ? id + ' — OFFLINE' : id;
   }
-  if (currentValue) {
-    if (activeSet.has(currentValue)) pcSel.value = '';
-    else pcSel.value = currentValue;
+  if (currentValue) pcSel.value = blocked.has(currentValue) ? '' : currentValue;
+  if (!result) setPcHint('Status PC tidak bisa dimuat (sinyal lemah). Server tetap memeriksa saat dikirim.', 'info');
+  else {
+    const free = PC_COUNT - blocked.size;
+    const age = result.stale ? ' (data lama, ' + Math.round((Date.now() - result.t) / 1000) + ' dtk)' : '';
+    if (result.stale) setPcHint('Sinyal lemah — menampilkan status terakhir' + age, 'info');
+    else setPcHint(blocked.size === 0 ? 'Semua ' + PC_COUNT + ' PC tersedia' : free + ' dari ' + PC_COUNT + ' PC tersedia', free === 0 ? 'warn' : null);
   }
-  const available = PC_COUNT - activeSet.size;
-  if (!fetchOk) setPcHint('Status real-time tidak tersedia. Semua PC dianggap kosong.', 'info');
-  else if (activeSet.size === 0) setPcHint('Semua ' + PC_COUNT + ' PC tersedia', null);
-  else setPcHint(available + ' dari ' + PC_COUNT + ' PC tersedia', available === 0 ? 'warn' : null);
-  pcFetchInFlight = false;
 }
-pcSel.addEventListener('focus', loadPcOptions);
+pcSel.addEventListener('focus', () => loadPcOptions());
 setInterval(() => {
-  if (pageForm.classList.contains('active') && !modal.classList.contains('open') && !btn.dataset.sending) loadPcOptions();
-}, 25000);
+  if (!document.hidden && pageForm.classList.contains('active') && !modal.classList.contains('open') && btn.dataset.sending !== '1') loadPcOptions();
+}, window.SIKLAB_CONFIG.pcPollMs);

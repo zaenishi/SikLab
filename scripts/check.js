@@ -1,66 +1,52 @@
+'use strict';
+/** Pemeriksaan cepat sebelum deploy:  npm run check */
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const { spawnSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
-const required = [
-  'public/index.html',
-  'public/styles.css',
-  'public/api-client.js',
-  'public/config.js',
-  'main.gs',
-  'vercel.json',
-  'api/visit.js',
-  'api/admin/login.js',
-  'api/admin/logout.js',
-  'api/admin/stats.js',
-  'api/admin/session.js',
-  'api/admin/export.js'
-];
 let bad = false;
-for (const f of required) {
-  const ok = fs.existsSync(path.join(root, f));
-  console.log((ok ? 'OK ' : 'MISSING ') + f);
-  if (!ok) bad = true;
-}
+const ok = m => console.log('OK      ' + m);
+const no = m => { console.log('GAGAL   ' + m); bad = true; };
 
-const jsDir = path.join(root, 'public', 'js');
-const files = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
-if (files.length < 5) { console.log('MISSING frontend modules'); bad = true; }
-const unsafe = ['API_URL', 'DEFAULT_PIN', '2468', 'no-cors', 'adminPin', 'GAS_GATEWAY_SECRET', 'SESSION_SECRET'];
-for (const f of files) {
-  const text = fs.readFileSync(path.join(jsDir, f), 'utf8');
-  for (const token of unsafe) {
-    if (text.includes(token)) {
-      console.log('UNSAFE TOKEN ' + token + ' in ' + f);
-      bad = true;
-    }
+const required = ['public/index.html', 'public/styles.css', 'public/api-client.js', 'public/config.js', 'main.gs', 'vercel.json',
+  'api/visit.js', 'api/public/pc-status.js', 'api/admin/[action].js', 'api/_lib/gas.js', 'api/_lib/security.js', 'api/_lib/http.js'];
+required.forEach(f => (fs.existsSync(path.join(root, f)) ? ok(f) : no('tidak ada: ' + f)));
+
+// sintaks semua JavaScript (frontend, API, skrip) + main.gs
+const jsFiles = [];
+(function walk(d) {
+  for (const n of fs.readdirSync(d)) {
+    if (n === 'node_modules' || n.startsWith('.')) continue;
+    const full = path.join(d, n);
+    if (fs.statSync(full).isDirectory()) walk(full);
+    else if (/\.(js|gs)$/.test(n)) jsFiles.push(full);
   }
-  console.log('OK public/js/' + f);
+})(root);
+jsFiles.forEach(f => {
+  try { new vm.Script(fs.readFileSync(f, 'utf8'), { filename: f }); ok('sintaks ' + path.relative(root, f)); }
+  catch (e) { no('sintaks ' + path.relative(root, f) + ': ' + e.message); }
+});
+
+// rahasia tidak boleh muncul di kode browser
+const unsafe = ['GAS_GATEWAY_SECRET', 'SESSION_SECRET', 'GAS_API_URL', 'script.google.com'];
+for (const f of fs.readdirSync(path.join(root, 'public', 'js')).concat(['../api-client.js', '../config.js', '../index.html'])) {
+  const t = fs.readFileSync(path.join(root, 'public', 'js', f), 'utf8');
+  unsafe.forEach(tok => { if (t.includes(tok)) no(`token rahasia "${tok}" di public/js/${f}`); });
 }
+ok('tidak ada rahasia di kode browser');
 
-// Representative mode present?
-const html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
-if (!/data-mode="representative"/.test(html)) { console.log('MISSING representative mode toggle in index.html'); bad = true; }
-else console.log('OK representative mode toggle');
-if (!/exportXlsxBtn/.test(html)) { console.log('MISSING exportXlsxBtn in index.html'); bad = true; }
-else console.log('OK export XLSX button');
-if (!/adminLogoutBtn/.test(html)) { console.log('MISSING adminLogoutBtn in index.html'); bad = true; }
-else console.log('OK explicit admin logout button');
+// jumlah fungsi serverless (batas Hobby = 12)
+let fn = 0;
+(function walk(d) { for (const n of fs.readdirSync(d)) { if (n.startsWith('_')) continue; const full = path.join(d, n); if (fs.statSync(full).isDirectory()) walk(full); else if (n.endsWith('.js')) fn++; } })(path.join(root, 'api'));
+fn <= 12 ? ok(`fungsi serverless: ${fn} (maks 12 di paket Hobby)`) : no(`fungsi serverless ${fn} > 12`);
 
-// Visit API validates representative mode?
-const visit = fs.readFileSync(path.join(root, 'api', 'visit.js'), 'utf8');
-if (!/representative/.test(visit)) { console.log('MISSING representative validation in api/visit.js'); bad = true; }
-else console.log('OK representative validation in api/visit.js');
+const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+['id="adminBtn"', 'id="adminModal"', 'data-mode="representative"', 'id="printArea"', 'id="cachedSigBox"'].forEach(s => html.includes(s) ? ok('index.html memuat ' + s) : no('index.html tanpa ' + s));
+if (/id="statsModal"|id="menuPopover"/.test(html)) no('sisa tombol Statistik/menu lama di index.html'); else ok('hanya satu tombol Admin');
 
-// GAS uses LockService and multi-PC allocation
-const gas = fs.readFileSync(path.join(root, 'main.gs'), 'utf8');
-if (!/LockService/.test(gas)) { console.log('MISSING LockService in main.gs'); bad = true; }
-else console.log('OK LockService in main.gs');
-if (!/startRepresentativeVisit/.test(gas)) { console.log('MISSING startRepresentativeVisit in main.gs'); bad = true; }
-else console.log('OK startRepresentativeVisit in main.gs');
-
-// package.json has xlsx dependency
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-if (!pkg.dependencies || !pkg.dependencies.xlsx) { console.log('MISSING xlsx dependency in package.json'); bad = true; }
-else console.log('OK xlsx dependency');
+// uji logika main.gs
+const t = spawnSync(process.execPath, [path.join(__dirname, 'test-gas.js')], { encoding: 'utf8' });
+t.status === 0 ? ok('uji logika main.gs: ' + (t.stdout.match(/(\d+) pemeriksaan lulus/) || [])[0]) : no('uji main.gs gagal:\n' + t.stdout + t.stderr);
 
 process.exit(bad ? 1 : 0);

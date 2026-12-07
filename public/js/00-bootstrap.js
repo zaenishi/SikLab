@@ -13,8 +13,8 @@ const sesTujuan = $('sesTujuan'), sesPc = $('sesPc'), sesMulai = $('sesMulai');
 const lainWrap = $('lain-wrap'), inputLain = $('inputLain');
 const modal = $('checklistModal'), modalProgress = $('modalProgress');
 const modalSteps = $('modalSteps'), sessionSummary = $('sessionSummary');
-const menuBtn = $('menuBtn'), menuPopover = $('menuPopover');
-const statsModal = $('statsModal'), statsContent = $('statsContent');
+const adminBtn = $('adminBtn');
+const statsContent = $('statsContent');
 const pinModal = $('pinModal'), pinInput = $('pinInput'), pinError = $('pinError'), adminModal = $('adminModal');
 const robotStage = $('robotStage'), mushroomStage = $('mushroomStage');
 

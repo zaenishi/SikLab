@@ -211,7 +211,7 @@ function sceneBlocked(){
   if (reduceMotion()) return true;
   if (document.hidden) return true;
   if (!pageForm.classList.contains('active')) return true;
-  if (modal.classList.contains('open') || statsModal.classList.contains('open') ||
+  if (modal.classList.contains('open') ||
       pinModal.classList.contains('open') || adminModal.classList.contains('open')) return true;
   if (btn.dataset.sending === '1' || btn.dataset.cooldown === '1') return true;
   return false;
@@ -452,7 +452,7 @@ const IDLE_MSGS = [
 setInterval(() => {
   if (reduceMotion() || !pageForm.classList.contains('active') || document.hidden) return;
   if (directorBusy) return;
-  if (modal.classList.contains('open') || statsModal.classList.contains('open')) return;
+  if (modal.classList.contains('open') || adminModal.classList.contains('open')) return;
   if (btn.dataset.sending === '1' || btn.dataset.cooldown === '1' || msg.classList.contains('visible')) return;
   if (Date.now() - lastUserActivityAt < 45000) return;
   mascotSay(pickRandom(IDLE_MSGS), 'normal', 6000);

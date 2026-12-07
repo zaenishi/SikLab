@@ -6,10 +6,10 @@ async function transitionToSession(data){
   const sessionInner = pageSession.querySelector('.page-inner');
   populateSession(data);
   if (reduceMotion()) { pageForm.classList.remove('active'); pageSession.classList.add('active'); return; }
-  await formInner.animate([{opacity:1, transform:'translateX(0)'},{opacity:0, transform:'translateX(-50px)'}], {duration:400, easing:EASE_IO, fill:'forwards'}).finished;
+  await formInner.animate([{opacity:1, transform:'translateX(0)'},{opacity:0, transform:'translateX(-50px)'}], {duration:260, easing:EASE_IO, fill:'forwards'}).finished;
   pageForm.classList.remove('active');
   pageSession.classList.add('active');
-  await sessionInner.animate([{opacity:0, transform:'translateX(40px)'},{opacity:1, transform:'translateX(0)'}], {duration:400, easing:EASE_IO, fill:'forwards'}).finished;
+  await sessionInner.animate([{opacity:0, transform:'translateX(40px)'},{opacity:1, transform:'translateX(0)'}], {duration:260, easing:EASE_IO, fill:'forwards'}).finished;
   const sesR = pageSession.querySelector('.mascot-svg');
   if (sesR) sesR.animate([{transform:'translate(-30px,-60px) rotate(-15deg)', opacity:0},{transform:'translate(-8px,-12px) rotate(-3deg)', opacity:1, offset:0.7},{transform:'translate(0,0) rotate(0)', opacity:1}], {duration:500, easing:EASE_IO, fill:'forwards'});
   timerValue.animate([{opacity:0, transform:'translateY(10px)'},{opacity:1, transform:'translateY(0)'}], {duration:400, easing:EASE_IO, fill:'forwards'});
@@ -18,10 +18,10 @@ async function transitionToForm(){
   const sessionInner = pageSession.querySelector('.page-inner');
   const formInner = pageForm.querySelector('.page-inner');
   if (reduceMotion()) { pageSession.classList.remove('active'); pageForm.classList.add('active'); return; }
-  await sessionInner.animate([{opacity:1, transform:'translateX(0)'},{opacity:0, transform:'translateX(50px)'}], {duration:400, easing:EASE_IO, fill:'forwards'}).finished;
+  await sessionInner.animate([{opacity:1, transform:'translateX(0)'},{opacity:0, transform:'translateX(50px)'}], {duration:260, easing:EASE_IO, fill:'forwards'}).finished;
   pageSession.classList.remove('active');
   pageForm.classList.add('active');
-  await formInner.animate([{opacity:0, transform:'translateX(-40px)'},{opacity:1, transform:'translateX(0)'}], {duration:400, easing:EASE_IO, fill:'forwards'}).finished;
+  await formInner.animate([{opacity:0, transform:'translateX(-40px)'},{opacity:1, transform:'translateX(0)'}], {duration:260, easing:EASE_IO, fill:'forwards'}).finished;
   const r = pageForm.querySelector('.mascot-svg');
   if (r) setRobotMood(r, 'normal');
 }
@@ -165,6 +165,7 @@ new MutationObserver(() => {
 $('btnEnd').addEventListener('click', openModal);
 
 // ============ END SESSION ============
+// Sesi ditutup di perangkat SEKETIKA; pengiriman ke server lewat Outbox (tahan sinyal jelek).
 async function endSession(){
   if (ending) return;
   ending = true;
@@ -183,28 +184,33 @@ async function endSession(){
     try { pcIds = JSON.parse(localStorage.getItem('sessionPcIds') || '[]'); } catch(_){}
     if (mode === 'representative' && !pcId) pcId = pcIds[0] || '';
 
-    const durasi = end - start;
     try {
       const hist = JSON.parse(localStorage.getItem('labHistory') || '[]');
-      hist.unshift({nama, kelas, tujuan, pcId, mode, pcIds, mulai:start, selesai:end, durasi, time:fmtDateTime(start)});
+      hist.unshift({nama, kelas, tujuan, pcId, mode, pcIds, mulai:start, selesai:end, durasi:end - start, time:fmtDateTime(start)});
       localStorage.setItem('labHistory', JSON.stringify(hist.slice(0, 30)));
     } catch(_){}
     ['sessionStart','sessionNama','sessionKelas','sessionTujuan','sessionPcId','sessionId','sessionMode','sessionPcIds','sessionJumlahPc'].forEach(k => { try { localStorage.removeItem(k); } catch(_){} });
-    const payload = { type:'end', sessionId, selesai:new Date(end).toISOString(), mode };
-    if (mode !== 'representative') payload.pcId = pcId;
-    try { await apiPost(payload); } catch(_){}
+    stopHeartbeat();
+
+    if (/^S-[A-Za-z0-9-]{8,80}$/.test(sessionId)) {
+      Outbox.add('/api/visit', { type:'end', sessionId, selesai:new Date(end).toISOString() });
+      Outbox.flush().then(sent => {
+        updateOutboxNote();
+        if (!sent && Outbox.size()) showToast({message:'Sinyal lemah: sesi tersimpan & akan dikirim otomatis.', type:'info', duration:4500});
+      });
+    }
 
     clearInterval(timerInterval);
     await transitionToForm();
     prefillForm();
     loadHistory();
-    loadPcOptions();
+    loadPcOptions(true);
     try {
       const last = +localStorage.getItem('lastSubmit') || 0;
       if (Date.now() - last < COOLDOWN_MS) startCooldown(last);
       else { btn.disabled = false; btn.textContent = 'Kirim Kehadiran'; }
     } catch(_) { btn.disabled = false; btn.textContent = 'Kirim Kehadiran'; }
-    showMsg('Sesi berakhir dan tercatat.', 'ok');
+    showMsg('Sesi berakhir dan dicatat.', 'ok');
     showToast({message:'Sesi selesai, terima kasih!', type:'ok'});
     setTimeout(hideMsg, 4000);
   } finally {

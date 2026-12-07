@@ -51,7 +51,7 @@ function showToast(opts){
   }
   const t = document.createElement('div');
   t.className = 'toast toast-' + (opts.type || 'info');
-  const icons = {ok:'✓', err:'!', info:'i'};
+  const icons = {ok:'✓', err:'!', info:'i', warn:'!'};
   t.innerHTML = `<span class="toast-icon">${icons[opts.type || 'info']}</span><span>${escapeHtml(opts.message || '')}</span>`;
   container.appendChild(t);
   requestAnimationFrame(() => t.classList.add('show'));
@@ -101,6 +101,7 @@ function boot(){
     });
     startTimer(start);
     setupSessionMascots();
+    startHeartbeat();
   } else {
     prefillForm();
     const g = greetByTime();
